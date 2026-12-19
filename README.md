@@ -2,8 +2,7 @@
 
 Predict which telecom customers are likely to leave, understand why, and act on it, with a deployable Streamlit app.
 
-**Live demo:** _add your Streamlit link here after deployment_
-
+**Live demo:** https://churn-prediction-piq7bprkxvarpvrwhzhipw.streamlit.app
 ## Business problem
 Acquiring a new customer costs far more than retaining one. The goal is to flag high-risk customers early so the retention team can target offers, and to identify the main drivers of churn.
 
