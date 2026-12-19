@@ -1,0 +1,36 @@
+{
+  "cv_roc_auc": {
+    "Logistic Regression (baseline)": 0.8085,
+    "Random Forest": 0.782,
+    "Gradient Boosting": 0.8015
+  },
+  "test_roc_auc": {
+    "Logistic Regression (baseline)": 0.8053,
+    "Random Forest": 0.7569,
+    "Gradient Boosting": 0.7956,
+    "Tuned Gradient Boosting": 0.7999
+  },
+  "best_params": {
+    "model__learning_rate": 0.1,
+    "model__max_depth": 2,
+    "model__n_estimators": 100
+  },
+  "threshold": 0.3,
+  "final_test": {
+    "accuracy": 0.7331,
+    "precision": 0.5255,
+    "recall": 0.7129,
+    "f1": 0.605,
+    "roc_auc": 0.7999
+  },
+  "top_drivers": {
+    "Contract": 0.1279,
+    "MonthlyCharges": 0.0521,
+    "tenure": 0.0353,
+    "OnlineSecurity": 0.0099,
+    "PaymentMethod": 0.004,
+    "InternetService": 0.003
+  },
+  "churn_rate": 0.2867,
+  "n_customers": 7043
+}

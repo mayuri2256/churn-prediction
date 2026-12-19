@@ -1,0 +1,43 @@
+// ============ Power BI measures (Table name: churn_scored) ============
+// Create a table "Measures" (Enter Data, blank) and put these in it.
+
+Total Customers = COUNTROWS(churn_scored)
+Churned Customers = CALCULATE([Total Customers], churn_scored[Churn] = "Yes")
+Churn Rate % = DIVIDE([Churned Customers], [Total Customers])
+Retention Rate % = 1 - [Churn Rate %]
+
+Avg Monthly Charges = AVERAGE(churn_scored[MonthlyCharges])
+Avg Tenure (Months) = AVERAGE(churn_scored[tenure])
+Monthly Revenue = SUM(churn_scored[MonthlyCharges])
+Revenue Lost (Monthly) = CALCULATE(SUM(churn_scored[MonthlyCharges]), churn_scored[Churn] = "Yes")
+Revenue Lost (Annualised) = [Revenue Lost (Monthly)] * 12
+Lifetime Value Lost = CALCULATE(SUM(churn_scored[TotalCharges]), churn_scored[Churn] = "Yes")
+
+// --- Model-based (active customers only) ---
+Active Customers = CALCULATE([Total Customers], churn_scored[Churn] = "No")
+High Risk Active Customers =
+    CALCULATE([Total Customers], churn_scored[Churn] = "No", churn_scored[RiskTier] = "High")
+Revenue At Risk (Monthly) =
+    CALCULATE(SUM(churn_scored[MonthlyCharges]), churn_scored[Churn] = "No", churn_scored[RiskTier] = "High")
+Avg Churn Probability = AVERAGE(churn_scored[ChurnProbability])
+High Risk % of Active = DIVIDE([High Risk Active Customers], [Active Customers])
+
+// --- Comparison to overall (for conditional formatting / tooltips) ---
+Overall Churn Rate (ignore filters) = CALCULATE([Churn Rate %], ALL(churn_scored))
+Churn vs Overall (pp) = ([Churn Rate %] - [Overall Churn Rate (ignore filters)]) * 100
+
+// --- Dynamic insight text card ---
+Insight Text =
+VAR TopContract =
+    TOPN(1, VALUES(churn_scored[Contract]), [Churn Rate %], DESC)
+RETURN
+    "Highest churn in current view: " & MINX(TopContract, churn_scored[Contract]) &
+    " at " & FORMAT(CALCULATE([Churn Rate %], TopContract), "0.0%")
+
+// --- Colour rule for KPI (use in Conditional formatting > Field value) ---
+Churn Colour = IF([Churn Rate %] > [Overall Churn Rate (ignore filters)], "#E76F51", "#2A9D8F")
+
+// --- Sort helper: create as calculated COLUMNS on churn_scored ---
+// TenureBand Sort = SWITCH(churn_scored[TenureBand], "0-12 mo",1, "13-24 mo",2, "25-48 mo",3, "49-72 mo",4)
+// Risk Sort       = SWITCH(churn_scored[RiskTier], "High",1, "Medium",2, "Low",3)
+// (then Column tools > Sort by column)

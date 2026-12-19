@@ -1,0 +1,16 @@
+{
+  "name": "Churn Navy",
+  "dataColors": ["#1F3A5F", "#2A9D8F", "#E76F51", "#F4A261", "#8AB17D", "#6C757D", "#264653", "#E9C46A"],
+  "background": "#FFFFFF", "foreground": "#1F2937", "tableAccent": "#1F3A5F",
+  "good": "#2A9D8F", "neutral": "#F4A261", "bad": "#E76F51",
+  "textClasses": {
+    "title": {"fontFace": "Segoe UI Semibold", "fontSize": 12, "color": "#1F2937"},
+    "label": {"fontFace": "Segoe UI", "fontSize": 10, "color": "#4B5563"},
+    "callout": {"fontFace": "Segoe UI Semibold", "fontSize": 28, "color": "#1F3A5F"}
+  },
+  "visualStyles": {"*": {"*": {
+    "title": [{"show": true, "fontSize": 12}],
+    "border": [{"show": false}],
+    "background": [{"show": true, "color": {"solid": {"color": "#FFFFFF"}}, "transparency": 0}]
+  }}}
+}

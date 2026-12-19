@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Customer Churn Dashboard</title>
+<meta name="claude:search" content="Interactive customer churn dashboard for a telecom company with KPI cards, filters, charts by contract, tenure and payment method, model risk tiers and a high-risk customer list. Looks like a Power BI style business intelligence report. Also called churn analytics or retention dashboard.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--tx:#1f2937;--mu:#6b7280;--br:#e5e7eb;--navy:#1f3a5f;--bad:#e76f51;--good:#2a9d8f;--warn:#f4a261;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#111827;--card:#1f2937;--tx:#f3f4f6;--mu:#9ca3af;--br:#374151;--navy:#2b4c7e}}
+:root[data-theme="dark"]{--bg:#111827;--card:#1f2937;--tx:#f3f4f6;--mu:#9ca3af;--br:#374151;--navy:#2b4c7e}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif}
+header{background:var(--navy);color:#fff;padding:16px 24px}header h1{margin:0;font-size:20px}header p{margin:2px 0 0;font-size:13px;opacity:.8}
+main{max-width:1200px;margin:0 auto;padding:16px}
+.filters{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:14px}
+.filters label{font-size:12px;color:var(--mu);display:flex;flex-direction:column;gap:4px}
+select,button{padding:7px 10px;border:1px solid var(--br);border-radius:8px;background:var(--card);color:var(--tx);font:inherit;font-size:13px}
+button{cursor:pointer;background:var(--navy);color:#fff;border:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:14px}
+.card{background:var(--card);border:1px solid var(--br);border-radius:12px;padding:14px}
+.kpi small{color:var(--mu);font-size:12px}.kpi b{display:block;font-size:26px;margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:14px}.cv{position:relative;height:240px}
+.insight{border-left:4px solid var(--warn);font-size:14px;line-height:1.5}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--br);white-space:nowrap}th{color:var(--mu);font-weight:600}
+.hint{font-size:12px;color:var(--mu);margin:0 0 10px}
+</style></head><body>
+<header><h1>Customer Churn Dashboard</h1><p>Telecom retention analytics, 7,043 customers (synthetic data) with ML-based risk scores</p></header>
+<main>
+<div class="filters">
+<label>Contract<select id="fc"></select></label><label>Internet<select id="fi"></select></label>
+<label>Tenure<select id="ft"></select></label><label>Senior citizen<select id="fs"></select></label>
+<button id="reset">Reset filters</button></div>
+<p class="hint">Tip: click a bar in the Contract or Tenure chart to drill into that segment.</p>
+<div class="kpis" id="kpis"></div>
+<div class="card insight" id="insight" style="margin-bottom:12px"></div>
+<div class="grid">
+<div class="card"><h3>Churn rate by contract (%)</h3><div class="cv"><canvas id="c1"></canvas></div></div>
+<div class="card"><h3>Churn rate by tenure (%)</h3><div class="cv"><canvas id="c2"></canvas></div></div>
+<div class="card"><h3>Churn rate by payment method (%)</h3><div class="cv"><canvas id="c3"></canvas></div></div>
+<div class="card"><h3>Active customers by model risk tier</h3><div class="cv"><canvas id="c4"></canvas></div></div>
+</div>
+<div class="card"><h3>Retention action list: highest-value active customers at high risk</h3>
+<div class="tw"><table><thead><tr><th>Customer</th><th>Contract</th><th>Tenure (mo)</th><th>Monthly $</th><th>Churn probability</th></tr></thead><tbody id="tb"></tbody></table></div></div>
+</main>
+<script>
+const D=__DATA__.map(a=>({id:a[0],c:a[1],i:a[2],t:a[3],s:a[4],p:a[5],y:a[6],m:a[7],q:a[8],k:a[9],tn:a[10]}));
+const F={c:"",i:"",t:"",s:""};const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const uniq=k=>[...new Set(D.map(r=>r[k]))];
+const ORD={t:["0-12 mo","13-24 mo","25-48 mo","49-72 mo"],c:["Month-to-month","One year","Two year"]};
+function fill(id,k,label){const e=document.getElementById(id);const v=ORD[k]||uniq(k).sort();e.innerHTML=`<option value="">All</option>`+v.map(x=>`<option>${x}</option>`).join("");e.onchange=()=>{F[k]=e.value;draw()}}
+fill("fc","c");fill("fi","i");fill("ft","t");fill("fs","s");
+document.getElementById("reset").onclick=()=>{Object.keys(F).forEach(k=>F[k]="");["fc","fi","ft","fs"].forEach(i=>document.getElementById(i).value="");draw()};
+const rows=()=>D.filter(r=>(!F.c||r.c===F.c)&&(!F.i||r.i===F.i)&&(!F.t||r.t===F.t)&&(!F.s||r.s===F.s));
+const rate=a=>a.length?a.reduce((s,r)=>s+r.y,0)/a.length*100:0;
+const by=(a,k,order)=>{const ks=order||[...new Set(a.map(r=>r[k]))].sort();return{ks,v:ks.map(x=>+rate(a.filter(r=>r[k]===x)).toFixed(1))}};
+const fmt=n=>n.toLocaleString("en-US",{maximumFractionDigits:0});
+function bar(id,color,click){return new Chart(document.getElementById(id),{type:"bar",data:{labels:[],datasets:[{data:[],backgroundColor:color,borderRadius:6}]},options:{maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{color:css("--mu")},grid:{color:css("--br")}},x:{ticks:{color:css("--mu")},grid:{display:false}}},onClick:click}})}
+const c1=bar("c1","#e76f51",(e,el)=>{if(el.length){F.c=c1.data.labels[el[0].index];document.getElementById("fc").value=F.c;draw()}});
+const c2=bar("c2","#1f3a5f",(e,el)=>{if(el.length){F.t=c2.data.labels[el[0].index];document.getElementById("ft").value=F.t;draw()}});
+const c3=bar("c3","#2a9d8f");
+const c4=new Chart(document.getElementById("c4"),{type:"doughnut",data:{labels:["High","Medium","Low"],datasets:[{data:[],backgroundColor:["#e76f51","#f4a261","#2a9d8f"],borderWidth:0}]},options:{maintainAspectRatio:false,plugins:{legend:{position:"bottom",labels:{color:css("--tx")}}}}});
+function draw(){
+const a=rows(),n=a.length,act=a.filter(r=>!r.y),hi=act.filter(r=>r.q==="High");
+const lost=a.filter(r=>r.y).reduce((s,r)=>s+r.m,0),risk=hi.reduce((s,r)=>s+r.m,0);
+const K=[["Customers",fmt(n)],["Churn rate",rate(a).toFixed(1)+"%"],["Revenue lost / month","$"+fmt(lost)],["High-risk active",fmt(hi.length)],["Revenue at risk / month","$"+fmt(risk)]];
+document.getElementById("kpis").innerHTML=K.map(([l,v])=>`<div class="card kpi"><small>${l}</small><b>${v}</b></div>`).join("");
+const g=by(a,"c",ORD.c);c1.data.labels=g.ks;c1.data.datasets[0].data=g.v;c1.update();
+const t=by(a,"t",ORD.t);c2.data.labels=t.ks;c2.data.datasets[0].data=t.v;c2.update();
+const p=by(a,"p");c3.data.labels=p.ks;c3.data.datasets[0].data=p.v;c3.update();
+c4.data.datasets[0].data=["High","Medium","Low"].map(x=>act.filter(r=>r.q===x).length);c4.update();
+const cs=by(a,"c").ks.map((k,i)=>[k,by(a,"c").v[i]]).sort((x,y)=>y[1]-x[1])[0];
+document.getElementById("insight").innerHTML=n?`<b>Insight:</b> In this view, churn is ${rate(a).toFixed(1)}% (${fmt(a.filter(r=>r.y).length)} of ${fmt(n)} customers). The highest-churn contract is <b>${cs[0]}</b> at ${cs[1]}%. ${hi.length} active customers are high risk, putting $${fmt(risk)} of monthly revenue at risk. Prioritise them for retention offers.`:"No customers match these filters.";
+document.getElementById("tb").innerHTML=hi.sort((x,y)=>y.m-x.m).slice(0,10).map(r=>`<tr><td>${r.id}</td><td>${r.c}</td><td>${r.tn}</td><td>$${r.m.toFixed(2)}</td><td>${(r.k*100).toFixed(0)}%</td></tr>`).join("")||`<tr><td colspan="5">No high-risk active customers in this view.</td></tr>`;
+}
+draw();
+</script></body></html>
